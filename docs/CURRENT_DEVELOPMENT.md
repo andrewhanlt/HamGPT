@@ -8,12 +8,12 @@ This is a living engineering workboard, distinct from the historical progress re
 |---|---|---|
 | Wake-on-LAN | Script prepared; remote wake not verified | Repeatable wake from supported power states |
 | SSH remote administration | Blocked by Windows servicing | Working key-only remote shell |
-| Live telemetry | v1 source and four tests verified; remote page loading reported working | Validate remote WebSockets, restart recovery, overhead; publish reviewed source |
+| Live telemetry | [Source published](../applications/telemetry/README.md); four tests passed; remote page loading reported working | Validate remote WebSockets, restart recovery and overhead |
 | Financial intelligence API | Deployed and benchmarked; source and five passing tests published | Repeatable latency/quality benchmarks and stricter reporting validation |
 | Context efficiency | Structured tools and unused built-in tool removal benchmarked | Repeat controlled comparisons |
 | SuperCompress | Under investigation; implementation unverified | Identify exact implementation and establish baseline |
 | Mobile access | Reported working | Reconnection and restart testing |
-| CPU embedding isolation | Reported working | Repeated mixed-workload tests |
+| CPU embedding isolation | [Source published](../applications/cpu-embeddings/README.md); four hardware-free tests passed | Recheck live deployment and repeat mixed-workload tests |
 | Model routing | Prototype tested | Residency-aware routing and held-out evaluation |
 | Academic agent and knowledge vault | Design stage | Incremental ingestion and cited retrieval |
 
@@ -44,7 +44,7 @@ The local telemetry backend is operational and collecting NVIDIA GPU, LibreHardw
 | Collection latency | 265 ms |
 | Ollama loaded models | 0 |
 
-This is one idle observation, not a sustained baseline. The local v1 package implements live charts, SQLite history, expanded collectors, Ollama residency tracking, optional timing recording, private Tailscale viewing, startup and recovery scripts, and documentation. Four packaged tests passed on December 30. The user reported remote page loading after access-policy adjustment; independent off-host WebSocket and restart verification is still pending. Source publication awaits review. Add per-request inference metrics, temperature and memory alerts, collection-overhead tests, retention limits and graceful handling of unavailable sensors. Correlate model loading and switching with latency, VRAM, power and failures.
+This is one idle observation, not a sustained baseline. The local v1 package implements live charts, SQLite history, expanded collectors, Ollama residency tracking, optional timing recording, private Tailscale viewing, startup and recovery scripts, and documentation. Four packaged tests passed on December 30. The user reported remote page loading after access-policy adjustment; independent off-host WebSocket and restart verification is still pending. Source is now published in [applications/telemetry](../applications/telemetry/README.md) with its runtime data excluded. Add per-request inference metrics, temperature and memory alerts, collection-overhead tests, retention limits and graceful handling of unavailable sensors. Correlate model loading and switching with latency, VRAM, power and failures.
 
 ## Financial intelligence and context efficiency
 
@@ -61,7 +61,7 @@ Before integration, record the upstream version and license, supported models an
 ## Other active and proposed feature implementations
 
 - **Private mobile access:** Open WebUI access through the private tailnet is reported working; validate session recovery, authentication and service availability after restart.
-- **CPU-only embeddings:** isolate Nomic embedding workloads from GPU generation. Reported trials achieved 39.95 and 29.74 ms embedding latency alongside 70.74 and 71.90 output tok/s. Repeat under controlled workloads.
+- **[CPU-only embeddings](../applications/cpu-embeddings/README.md):** isolate Nomic embedding workloads from GPU generation. Reported trials achieved 39.95 and 29.74 ms embedding latency alongside 70.74 and 71.90 output tok/s. Repeat under controlled workloads.
 - **Residency-aware routing:** avoid unnecessary model swaps, track classifier overhead, validate structured routing outputs and calibrate confidence using unseen tasks.
 - **Persistent personal knowledge:** design an Obsidian-compatible private vault with incremental indexing, provenance, deletion handling and hybrid retrieval.
 - **Academic specialist:** course-scoped retrieval, deadline extraction, textbook citations and workload planning.
@@ -72,7 +72,7 @@ Before integration, record the upstream version and license, supported models an
 ## Near-term engineering priorities
 
 1. Stabilize remote administration and validate wake-to-ready behavior.
-2. Validate telemetry history/dashboard, publish reviewed source, then integrate per-request inference instrumentation.
+2. Validate telemetry history/dashboard, then integrate per-request inference instrumentation.
 3. Benchmark finance end-to-end and validate final numerical reporting.
 4. Capture reproducible per-model baselines before enabling SuperCompress or other optimizations.
 5. Validate CPU embedding isolation and residency-aware routing under mixed workloads.
@@ -80,4 +80,4 @@ Before integration, record the upstream version and license, supported models an
 
 ## Evidence and publication boundaries
 
-The telemetry snapshot and deployment statuses are reported local observations. Finance and telemetry unit tests were rerun; no live deployment or inference tests were rerun for this document. Proposed features are not claims of implementation. Non-finance local scripts, credentials, device identifiers, private network details and personal records are intentionally excluded. See [performance metrics](../benchmarks/PERFORMANCE.md), [Progress Report 01](Progress_Report_01.md) and [Progress Report 02](Progress_Report_02.md).
+The telemetry snapshot and deployment statuses are reported local observations. Finance and telemetry unit tests were rerun; no live deployment or inference tests were rerun for this document. Proposed features are not claims of implementation. Reviewed finance, telemetry and CPU-embedding source is included. Other private scripts, credentials, device identifiers, private network details, runtime logs and personal records are intentionally excluded. See [performance metrics](../benchmarks/PERFORMANCE.md), [Progress Report 01](Progress_Report_01.md) and [Progress Report 02](Progress_Report_02.md).

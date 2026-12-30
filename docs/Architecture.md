@@ -16,6 +16,15 @@ Native Ollama runs under the Windows user. Docker Desktop provides Linux contain
 
 Release observations are not installed versions. WinGet resolves available Windows builds. Image digests are recorded after deployment. Use docker compose images via Invoke-Stack images and ollama list for the actual build inventory. Python dependency ranges and model tags may change on reinstallation.
 
+## Optional telemetry and isolated embedding subsystems
+
+| Subsystem | Implementation | Access and data |
+|---|---|---|
+| Hardware telemetry | [FastAPI monitor v1](../applications/telemetry/README.md) | Loopback 8081; optional tailnet-only HTTPS proxy on 10001; local SQLite summary history and instrumented timing JSONL |
+| CPU-only memory embeddings | [CPU Ollama launcher](../applications/cpu-embeddings/README.md) | Loopback 11435; 768-dimensional Nomic vectors; optional memory API reroute through Docker's host gateway |
+
+The telemetry collector samples NVIDIA, LibreHardwareMonitor, psutil and Ollama in a shared loop, refreshing slower probes separately. A browser receives read-only snapshots through HTTP and WebSocket. The monitor exposes runtime metadata to authorized viewers, so use only trusted local/tailnet clients. The CPU-only Ollama process separates embedding requests from the GPU chat service on 11434 and verifies zero model VRAM. It is not exposed publicly. Both optional packages have independent installation guides and tests; neither changes the original stack automatically.
+
 ## Interface
 
 POST /v1/{task} with Authorization header Bearer followed by a space and PHONE, Content-Type application/json and a JSON object. The adapter checks credentials, allows 20 calls/minute total and forwards to n8n /webhook/local-{task}. n8n authenticates with a different secret, then calls /engine/{task} with the corresponding header credential. All model calls in this adapter are serialized. WebUI uses Ollama's own single-request controls. Internal search adapter accepts six searches/minute across clients.

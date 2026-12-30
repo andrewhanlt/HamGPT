@@ -38,7 +38,11 @@ A separate experiment removing unused built-in tools reduced input/context consu
 
 ## Live telemetry and private remote access
 
-A separately developed FastAPI telemetry backend collects GPU, host sensor and Ollama metrics. The telemetry v1 package adds live WebSocket charts and SQLite history. Tailscale Serve provides a tailnet-only HTTPS proxy; the local API and proxy mapping have been reported working, and remote page loading was reported after an access-policy adjustment. Full independent off-host WebSocket and restart validation remains pending. See [Progress Report 03](docs/Progress_Report_03.md) for the architecture, measurements and verification status. Telemetry implementation files are not yet bundled in this repository.
+A separately developed FastAPI telemetry backend collects GPU, host sensor and Ollama metrics. The telemetry v1 package adds live WebSocket charts and SQLite history. Tailscale Serve provides a tailnet-only HTTPS proxy; the local API and proxy mapping have been reported working, and remote page loading was reported after an access-policy adjustment. Full independent off-host WebSocket and restart validation remains pending. See [Progress Report 03](docs/Progress_Report_03.md) for the architecture, measurements and verification status. The [telemetry dashboard source](applications/telemetry/README.md) is now included, including collectors, 13 views, WebSocket streaming, history, timing instrumentation, startup and optional private-access scripts.
+
+## CPU-only embedding isolation
+
+The [CPU embedding helper](applications/cpu-embeddings/README.md) runs a second Ollama listener for Nomic Embed Text, verifies 768-dimensional vectors and zero reported model VRAM, and optionally redirects the memory API. Reported prior mixed-workload trials achieved 39.95 and 29.74 ms embedding latency alongside 70.74 and 71.90 output tokens/s. The published helper defaults to loopback and verifies managed listener ownership; the GPU chat endpoint remains separate.
 
 ## Try the text router
 

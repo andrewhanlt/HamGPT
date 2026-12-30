@@ -63,7 +63,7 @@ A 12-request CUDA/model-switching check under driver 621.47 reported 11/12 valid
 
 ## Infrastructure status
 
-- Telemetry monitor v1 source was located locally: shared sampler, WebSocket dashboard, SQLite history, optional inference timing recorder, sign-in startup and private remote-access scripts. All four packaged telemetry tests passed in its installed environment on this publication date. Dashboard remote loading was reported working by the user after access-policy adjustment; full independent laptop/iPhone WebSocket and reboot tests remain pending. The telemetry source package has not yet been published.
+- Telemetry monitor v1 source was located locally: shared sampler, WebSocket dashboard, SQLite history, optional inference timing recorder, sign-in startup and private remote-access scripts. All four packaged telemetry tests passed in its installed environment on this publication date. Dashboard remote loading was reported working by the user after access-policy adjustment; full independent laptop/iPhone WebSocket and reboot tests remain pending. The telemetry source package was not yet published at the time of the finance release.
 - CPU-only embeddings and GPU generation coexist in the reported local tests; implementation scripts exist locally and need public-release sanitization.
 - SSH recovery and Wake-on-LAN scripts exist, but working remote login and actual wake are not yet established.
 - SuperCompress, academic-agent/Obsidian integration, and persistent autonomous monitoring remain evaluation/design work rather than completed features.
@@ -74,12 +74,16 @@ Reviewed all nine files in the installed finance source directory. No credential
 
 All five finance unit tests passed locally (Python 3.11.6, NumPy 1.26.3, FastAPI 0.170.4). These cover timestamped session handling, missing/mismatched data, fixed-input risk regression and OpenAPI operations. The prior development session reported a healthy Docker deployment and working quote/simulation integration; this publication did not rerun Docker or live quotes because Docker engine access is restricted in the current environment. The pinned container dependencies were not rebuilt in this publication.
 
+## Source release follow-up — December 30, 2026
+
+Published the [telemetry v1 source](../applications/telemetry/README.md) and [CPU embedding helper](../applications/cpu-embeddings/README.md). The dashboard package contains all 15 installed source/configuration files, with installation instructions adapted to the repository layout. The CPU helper removes the machine-specific root, checks listener ownership before reuse and keeps per-project rollback backups. Four telemetry tests and four hardware-free CPU regression tests passed on the Windows host; PowerShell syntax was also checked. No live service changes, remote access changes, Docker rebuilds or new inference benchmarks were performed. No runtime data or private deployment identifiers were committed.
+
 ## Next steps
 
 - Record repeatable end-to-end finance benchmarks including prompt/output counts, time to first token, tool latency, total wall time and answer accuracy.
 - Enforce bounded per-turn tool calls and programmatic checks for dates, percentages and portfolio-derived values.
 - Add provider failure, stale data, caching and concurrency tests; assess licensed data-source alternatives before broader use.
-- Publish the sanitized telemetry and CPU-embedding source after separate release review.
+- Revalidate the published CPU helper on the actual Windows/Docker host and verify remote telemetry WebSockets and restart recovery.
 - Validate private remote access, startup/recovery and wake behavior end to end.
 
 See [current development](CURRENT_DEVELOPMENT.md), [performance metrics](../benchmarks/PERFORMANCE.md) and [Progress Report 03](Progress_Report_03.md) for prior infrastructure work.
