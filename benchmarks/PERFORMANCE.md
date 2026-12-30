@@ -2,6 +2,20 @@
 
 Measurement period: December 28–29, 2026. Hardware: NVIDIA RTX 4070 Ti (12 GB), 32 GB system RAM. Historical measurements only; no new benchmark runs.
 
+## Reported final model throughput summary
+
+Historical conversational summary, not independently verified against raw finaltest.py logs. Representative values for ranges are midpoints, not sample means. These figures are provisional and must not replace the measured CSV baseline.
+
+| Model | Reported output tok/s | Representative tok/s |
+|---|---:|---:|
+| Qwen3 4B | 142.5 | 142.5 |
+| Gemma 4 12B | 106–135 | 120.5 |
+| Qwen2.5 VL 7B | 97 | 97 |
+| Qwen3.5 9B | 79–80 | 79.5 |
+| GPT-OSS 20B | 58–68 | 63 |
+| Qwen3 30B-A3B | 50–62 | 56 |
+| Muse Glimmer 1.5 30B | 11–15 | 13 |
+
 ## 1. Cold and warm inference
 
 Source: [baseline.csv](baseline.csv). Times in milliseconds; throughput in tokens/s; VRAM in MiB. Values rounded for display. All eight rows reported valid output and GPU residency.
