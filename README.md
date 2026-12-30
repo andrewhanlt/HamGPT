@@ -1,0 +1,80 @@
+# HamGPT
+
+Local model routing on a single 12 GB RTX 4070 Ti. Built by Andrew Han.
+
+How much time does a specialist model have to save to justify switching to it? In one paired GPT-OSS 20B test, the same request took **23.62 seconds cold and 4.92 seconds warm**. Ollama reported 18.47 seconds less loading time on the second request. That accounts for 98.8% of the wall-time difference even though generation slowed slightly.
+
+[Engineering report](docs/HamGPT_Engineering_Report_01.pdf) · [Raw measurements](benchmarks/baseline.csv) · [Windows setup](SETUP.md) · [Recovery guide](docs/Operations.md)
+
+## Architecture
+
+~~~mermaid
+flowchart TD
+    UI[Open WebUI] --> O[Ollama on Windows]
+    CLI[Python text router] --> Q[Qwen3.5 classifier]
+    Q --> O
+    Client[Private client] --> API[Python API]
+    API --> N[n8n workflows]
+    N --> E[API execution endpoints]
+    E --> O
+    E --> DB[(PostgreSQL + pgvector)]
+    E --> S[SearXNG]
+    E --> A[ntfy]
+~~~
+
+The Windows installer provisions six containers and configures host inference. The API exposes 14 authenticated workflows covering chat, document processing, image analysis, memory, search and service checks. [Service inventory](docs/Architecture.md)
+
+Three paths are worth distinguishing.
+
+- **Chat experiment** — Open WebUI used Qwen3.5 9B to classify requests, GPT-OSS 20B for technical work and Gemma 4 12B for writing and vision. The installer starts with GPT-OSS as the default. The dashboard's router settings are not bundled.
+- **Text demo** — [router.py](router.py) recreates the reported policy as a standalone client. The classifier estimates confidence. Below 0.65, or with an invalid classification, Qwen answers directly. Transport failures surface to the caller. General requests use Qwen. The threshold is uncalibrated.
+- **Automation** — [server.py](applications/server.py) implements the original deterministic route workflow. Images go to Qwen2.5 VL 7B, requests beginning with "classify" go to Qwen3 4B and other text goes to GPT-OSS. Nomic Embed Text provides retrieval vectors.
+
+## Try the text router
+
+With Python 3.11 and Ollama running locally, run these commands from the repository root. Model downloads require substantial disk space. Only Qwen is needed for the first example.
+
+~~~powershell
+python -m pip install -r requirements-dev.txt
+ollama pull qwen3.5:9b
+python router.py --route-only "Find the race in a CUDA reduction"
+ollama pull gpt-oss:20b
+ollama pull gemma4:12b
+python router.py "Derive the RMS voltage of a sinusoid"
+~~~
+
+The demo times classification and response separately. It sends one prompt at a time to loopback and keeps no chat history. For the full stack, read [SETUP.md](SETUP.md) before running Install.ps1. Installation changes per-user Ollama settings, downloads models, starts services and schedules backups. Search requests can leave the machine through external engines. Remote access is optional.
+
+## Baseline measurements
+
+Windows desktop, 32 GB RAM, RTX 4070 Ti, December 28, 2026. One unload-and-repeat pair per model, direct Ollama calls, 4,096-token context. Times include local HTTP. The workloads differ by model.
+
+| Model | Workload | Cold | Warm | Warm output tokens/s |
+|---|---|---:|---:|---:|
+| GPT-OSS 20B | Water cycle | 23.620 s | 4.921 s | 56.25 |
+| Qwen3 4B | Water cycle | 4.766 s | 2.391 s | 138.02 |
+| Qwen2.5 VL 7B | Color identification | 7.789 s | 0.480 s | 48.59 |
+| Nomic Embed Text | Embedding | 2.783 s | 0.240 s | n/a |
+
+Run [Benchmark.ps1](scripts/Benchmark.ps1) after setup when the models are idle. It unloads models and writes fresh CSVs under logs/. These measurements exclude classification and do not establish an end-to-end routing speedup.
+
+**Hardware correction.** Windows reports an i7-13700K on the source desktop. The archived engineering report lists an i7-14700KF. The CPU was not recorded in the benchmark CSV.
+
+## What failed and what to test next
+
+- Qwen3.5 matched ten labels across five requests. Several intents repeat. Test on unseen mixed requests and score the final answer as well as the label.
+- GPT-OSS experienced CUDA initialization failures, including a failed first attempt followed by a successful retry. Disabling Flash Attention did not establish a root cause.
+- Compare alternating writing and code requests with a fixed model at 4,096 and 16,384 context. Record time to first token, model residency and first-attempt failures.
+- The historical report describes four search snippets. The packaged API now caps results at eight by default. Check each cited claim against the text actually provided to the model.
+
+## Verification
+
+~~~powershell
+python -m pip install -r requirements-dev.txt
+python tests/check.py
+python -m unittest test_router
+~~~
+
+The Windows suite uses temporary files, a loopback HTTP server and mocked upstream calls. It checks authorization, workflow definitions, routing, search, failure handling and staged recovery. The separate policy suite covers dispatch and fallback. GitHub Actions runs both suites. Live checks are listed in [the deployment checklist](docs/Results.md).
+
+Keep private/, backups/, logs/ and local environment files outside version control. The repository contains a blank credential template and a single hardware benchmark CSV.

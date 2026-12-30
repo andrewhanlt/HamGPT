@@ -1,0 +1,78 @@
+{
+  "id": "84fd7df2cfc95826",
+  "versionId": "8c0369b3-c87b-5eac-adc7-5299a8ecc39e",
+  "name": "Local AI / notify",
+  "active": false,
+  "nodes": [
+    {
+      "id": "b2aef3d4-9d96-501f-9dfd-18d3263a2db0",
+      "name": "Receive",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "local-notify",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "84fd7df2-cfc9-5826-93df-fe9d38bf03a4",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "LocalEngineKey01",
+          "name": "Local Engine"
+        }
+      }
+    },
+    {
+      "id": "f90e1656-883e-579b-8599-7fbfa34f01a4",
+      "name": "Execute",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8787/engine/notify",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body || {}) }}",
+        "options": {
+          "timeout": 310000
+        }
+      },
+      "position": [
+        300,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "LocalEngineKey01",
+          "name": "Local Engine"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Receive": {
+      "main": [
+        [
+          {
+            "node": "Execute",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Chicago"
+  }
+}

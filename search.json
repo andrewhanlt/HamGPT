@@ -1,0 +1,78 @@
+{
+  "id": "b0212a0599b35088",
+  "versionId": "3a305de3-ba9c-5212-bdab-d56c7b494478",
+  "name": "Local AI / search",
+  "active": false,
+  "nodes": [
+    {
+      "id": "775f0710-dc81-54bb-9f2e-fda5b5041c37",
+      "name": "Receive",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "local-search",
+        "authentication": "headerAuth",
+        "responseMode": "lastNode",
+        "responseData": "firstEntryJson",
+        "options": {}
+      },
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "b0212a05-99b3-5088-b1a1-53cd6a72de78",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "LocalEngineKey01",
+          "name": "Local Engine"
+        }
+      }
+    },
+    {
+      "id": "3ecf6d9b-19ac-577e-a3b3-8725befef339",
+      "name": "Execute",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "http://api:8787/engine/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body || {}) }}",
+        "options": {
+          "timeout": 310000
+        }
+      },
+      "position": [
+        300,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "LocalEngineKey01",
+          "name": "Local Engine"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Receive": {
+      "main": [
+        [
+          {
+            "node": "Execute",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Chicago"
+  }
+}

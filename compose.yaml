@@ -1,0 +1,141 @@
+name: hamgptlocal
+x-base: &base
+  restart: unless-stopped
+  logging: {driver: local, options: {max-size: "5m", max-file: "2"}}
+  security_opt: ["no-new-privileges:true"]
+services:
+  db:
+    <<: *base
+    image: pgvector/pgvector:pg16
+    mem_limit: 1200m
+    cpus: 2
+    networks: [storage]
+    environment:
+      POSTGRES_PASSWORD: ${ROOTPW:?}
+      FLOWPW: ${FLOWPW:?}
+      MEMPW: ${MEMPW:?}
+    volumes:
+      - db:/var/lib/postgresql/data
+      - ../config/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  web:
+    <<: *base
+    image: ghcr.io/open-webui/open-webui:v0.14.2
+    ports: ["127.0.0.1:3000:8080"]
+    mem_limit: 3200m
+    cpus: 3
+    networks: [front]
+    volumes: ["web:/app/backend/data"]
+    environment:
+      WEBUI_SECRET_KEY: ${WEBKEY:?}
+      WEBUI_AUTH: "true"
+      WEBUI_ADMIN_EMAIL: owner@home.test
+      WEBUI_ADMIN_PASSWORD: ${ADMINPW:?}
+      ENABLE_SIGNUP: "false"
+      ENABLE_OPENAI_API: "false"
+      ENABLE_DIRECT_CONNECTIONS: "false"
+      ENABLE_PERSISTENT_CONFIG: "true"
+      OLLAMA_BASE_URL: http://host.docker.internal:11434
+      DEFAULT_MODELS: gpt-oss:20b
+      RAG_EMBEDDING_ENGINE: ollama
+      RAG_EMBEDDING_MODEL: nomic-embed-text
+      RAG_OLLAMA_BASE_URL: http://host.docker.internal:11434
+      ENABLE_WEB_SEARCH: "true"
+      WEB_SEARCH_ENGINE: searxng
+      SEARXNG_QUERY_URL: http://api:8790/search?q=<query>
+      BYPASS_WEB_SEARCH_WEB_LOADER: "false"
+      BYPASS_WEB_SEARCH_EMBEDDING_AND_RETRIEVAL: "false"
+      WEB_SEARCH_RESULT_COUNT: &search_count "8"
+      WEB_SEARCH_CONCURRENT_REQUESTS: "2"
+      WEB_FETCH_MAX_CONTENT_LENGTH: "16000"
+      ENABLE_LOCAL_WEB_FETCH: "false"
+      ENABLE_WEB_LOADER_SSL_VERIFICATION: "true"
+      ENABLE_CODE_EXECUTION: "false"
+      ENABLE_CODE_INTERPRETER: "false"
+      ENABLE_COMMUNITY_SHARING: "false"
+      ENABLE_VERSION_UPDATE_CHECK: "false"
+      DO_NOT_TRACK: "true"
+  flows:
+    <<: *base
+    image: docker.n8n.io/n8nio/n8n:3.6.6
+    mem_limit: 1400m
+    cpus: 2
+    depends_on: {db: {condition: service_healthy}}
+    networks: [storage, automation]
+    ports: ["127.0.0.1:5678:5678"]
+    volumes: ["flows:/home/node/.n8n","../workflows:/seed:ro"]
+    environment:
+      DB_TYPE: postgresdb
+      DB_POSTGRESDB_HOST: db
+      DB_POSTGRESDB_DATABASE: flows
+      DB_POSTGRESDB_USER: flows
+      DB_POSTGRESDB_PASSWORD: ${FLOWPW:?}
+      N8N_ENCRYPTION_KEY: ${N8NKEY:?}
+      N8N_DIAGNOSTICS_ENABLED: "false"
+      N8N_PERSONALIZATION_ENABLED: "false"
+      N8N_VERSION_NOTIFICATIONS_ENABLED: "false"
+      N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS: "true"
+      GENERIC_TIMEZONE: America/Chicago
+      TZ: America/Chicago
+      EXECUTIONS_DATA_PRUNE: "true"
+      EXECUTIONS_DATA_MAX_AGE: "72"
+      EXECUTIONS_DATA_SAVE_ON_SUCCESS: none
+      EXECUTIONS_DATA_SAVE_ON_ERROR: none
+      EXECUTIONS_DATA_SAVE_MANUAL_EXECUTIONS: "false"
+      EXECUTIONS_DATA_SAVE_ON_PROGRESS: "false"
+  search:
+    <<: *base
+    image: searxng/searxng:latest
+    mem_limit: 768m
+    cpus: 1.5
+    networks: [outbound]
+    environment:
+      SEARXNG_SECRET: ${SEARCHKEY:?}
+    volumes: ["../private/settings.yml:/etc/searxng/settings.yml"]
+  alerts:
+    <<: *base
+    image: binwiederhier/ntfy:v2.38.4
+    command: serve
+    mem_limit: 192m
+    cpus: 0.5
+    networks: [automation]
+    ports: ["127.0.0.1:8888:80"]
+    environment:
+      NTFY_AUTH_FILE: /var/lib/ntfy/user.db
+      NTFY_AUTH_DEFAULT_ACCESS: deny-all
+      NTFY_CACHE_FILE: /var/lib/ntfy/cache.db
+      NTFY_CACHE_DURATION: 24h
+      NTFY_ENABLE_LOGIN: "true"
+      NTFY_ENABLE_SIGNUP: "false"
+    volumes: ["alerts:/var/lib/ntfy"]
+  api:
+    <<: *base
+    build: ../applications
+    mem_limit: 384m
+    cpus: 1
+    read_only: true
+    cap_drop: [ALL]
+    networks: [front,storage,automation,outbound]
+    depends_on: {db: {condition: service_healthy}}
+    ports: ["127.0.0.1:8787:8787"]
+    environment:
+      MEMPW: ${MEMPW:?}
+      PHONE: ${PHONE:?}
+      ENGINE: ${ENGINE:?}
+      ALERTPW: ${ALERTPW:?}
+      CONTEXT: ${CONTEXT:-4096}
+      WEB_SEARCH_RESULT_COUNT: *search_count
+networks:
+  storage: {internal: true}
+  front: {}
+  automation: {}
+  outbound: {}
+volumes:
+  db: {}
+  web: {}
+  flows: {}
+  alerts: {}
