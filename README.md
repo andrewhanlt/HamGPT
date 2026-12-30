@@ -4,7 +4,7 @@ Local model routing on a single 12 GB RTX 4070 Ti. Built by Andrew Han.
 
 How much time does a specialist model have to save to justify switching to it? In one paired GPT-OSS 20B test, the same request took **23.62 seconds cold and 4.92 seconds warm**. Ollama reported 18.47 seconds less loading time on the second request. That accounts for 98.8% of the wall-time difference even though generation slowed slightly.
 
-[Engineering report](docs/HamGPT_Engineering_Report_01.pdf) · [Raw measurements](benchmarks/baseline.csv) · [Windows setup](SETUP.md) · [Recovery guide](docs/Operations.md)
+[Engineering report 01](docs/HamGPT_Engineering_Report_01.pdf) · [Progress report 02](docs/Progress_Report_02.md) · [Raw measurements](benchmarks/baseline.csv) · [Windows setup](SETUP.md) · [Recovery guide](docs/Operations.md)
 
 ## Architecture
 
