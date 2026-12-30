@@ -4,7 +4,7 @@ Local model routing on a single 12 GB RTX 4070 Ti. Built by Andrew Han.
 
 How much time does a specialist model have to save to justify switching to it? In one paired GPT-OSS 20B test, the same request took **23.62 seconds cold and 4.92 seconds warm**. Ollama reported 18.47 seconds less loading time on the second request. That accounts for 98.8% of the wall-time difference even though generation slowed slightly.
 
-[Latest progress report](docs/Progress_Report_02.md) · [Raw measurements](benchmarks/baseline.csv) · [Windows setup](SETUP.md) · [Recovery guide](docs/Operations.md)
+[Latest progress report](docs/Progress_Report_03.md) · [Raw measurements](benchmarks/baseline.csv) · [Windows setup](SETUP.md) · [Recovery guide](docs/Operations.md)
 
 ## Architecture
 
@@ -29,6 +29,10 @@ Three paths are worth distinguishing.
 - **Chat experiment** — Open WebUI used Qwen3.5 9B to classify requests, GPT-OSS 20B for technical work and Gemma 4 12B for writing and vision. The installer starts with GPT-OSS as the default. The dashboard's router settings are not bundled.
 - **Text demo** — [router.py](router.py) recreates the reported policy as a standalone client. The classifier estimates confidence. Below 0.65, or with an invalid classification, Qwen answers directly. Transport failures surface to the caller. General requests use Qwen. The threshold is uncalibrated.
 - **Automation** — [server.py](applications/server.py) implements the original deterministic route workflow. Images go to Qwen2.5 VL 7B, requests beginning with "classify" go to Qwen3 4B and other text goes to GPT-OSS. Nomic Embed Text provides retrieval vectors.
+
+## Live telemetry and private remote access
+
+A separately developed FastAPI telemetry backend collects GPU, host sensor and Ollama metrics. The telemetry v1 package adds live WebSocket charts and SQLite history. Tailscale Serve provides a tailnet-only HTTPS proxy; the local API and proxy mapping have been reported working, while off-host dashboard validation remains pending. See [Progress Report 03](docs/Progress_Report_03.md) for the architecture, measurements and verification status. Telemetry implementation files are not yet bundled in this repository.
 
 ## Try the text router
 
