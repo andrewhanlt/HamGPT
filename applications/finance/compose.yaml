@@ -1,0 +1,20 @@
+name: hamgpt-finance
+services:
+  hamgpt-finance:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,nosuid,size=128m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 768m
+    pids_limit: 96
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8788/health',timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 8
+networks:
+  default:
+    name: hamgpt-finance-net

@@ -4,7 +4,7 @@ Local model routing on a single 12 GB RTX 4070 Ti. Built by Andrew Han.
 
 How much time does a specialist model have to save to justify switching to it? In one paired GPT-OSS 20B test, the same request took **23.62 seconds cold and 4.92 seconds warm**. Ollama reported 18.47 seconds less loading time on the second request. That accounts for 98.8% of the wall-time difference even though generation slowed slightly.
 
-[Latest progress report](docs/Progress_Report_03.md) · [Raw measurements](benchmarks/baseline.csv) · [Windows setup](SETUP.md) · [Recovery guide](docs/Operations.md)
+[Latest progress report](docs/Progress_Report_04.md) · [Performance metrics](benchmarks/PERFORMANCE.md) · [Current development](docs/CURRENT_DEVELOPMENT.md) · [Raw measurements](benchmarks/baseline.csv) · [Windows setup](SETUP.md) · [Recovery guide](docs/Operations.md)
 
 ## Architecture
 
@@ -30,9 +30,15 @@ Three paths are worth distinguishing.
 - **Text demo** — [router.py](router.py) recreates the reported policy as a standalone client. The classifier estimates confidence. Below 0.65, or with an invalid classification, Qwen answers directly. Transport failures surface to the caller. General requests use Qwen. The threshold is uncalibrated.
 - **Automation** — [server.py](applications/server.py) implements the original deterministic route workflow. Images go to Qwen2.5 VL 7B, requests beginning with "classify" go to Qwen3 4B and other text goes to GPT-OSS. Nomic Embed Text provides retrieval vectors.
 
+## Financial intelligence and context efficiency
+
+The [containerized financial intelligence API](applications/finance/README.md) integrates structured timestamped market-data retrieval and deterministic CPU Monte Carlo risk modeling with local LLM tool calling. In a reported financial research comparison, peak input/context consumption fell from **16,005 to 4,092 tokens (74.4%)**, recovering **11,913 tokens** in the same 16,384-token context. The completed structured-tool run used a single quote call and a single simulation call with no observed retrieval loop.
+
+A separate experiment removing unused built-in tools reduced input/context consumption from 11,501 to 355 tokens (96.9%). These are workload-specific observations, not general speedup guarantees. See the [latest report](docs/Progress_Report_04.md) for methodology, limitations and test results.
+
 ## Live telemetry and private remote access
 
-A separately developed FastAPI telemetry backend collects GPU, host sensor and Ollama metrics. The telemetry v1 package adds live WebSocket charts and SQLite history. Tailscale Serve provides a tailnet-only HTTPS proxy; the local API and proxy mapping have been reported working, while off-host dashboard validation remains pending. See [Progress Report 03](docs/Progress_Report_03.md) for the architecture, measurements and verification status. Telemetry implementation files are not yet bundled in this repository.
+A separately developed FastAPI telemetry backend collects GPU, host sensor and Ollama metrics. The telemetry v1 package adds live WebSocket charts and SQLite history. Tailscale Serve provides a tailnet-only HTTPS proxy; the local API and proxy mapping have been reported working, and remote page loading was reported after an access-policy adjustment. Full independent off-host WebSocket and restart validation remains pending. See [Progress Report 03](docs/Progress_Report_03.md) for the architecture, measurements and verification status. Telemetry implementation files are not yet bundled in this repository.
 
 ## Try the text router
 

@@ -1,6 +1,6 @@
 # HamGPT — Performance Metrics
 
-Measurement period: December 28–29, 2026. Hardware: NVIDIA RTX 4070 Ti (12 GB), 32 GB system RAM. Historical measurements only; no new benchmark runs.
+Measurement period: December 28–30, 2026. Hardware: NVIDIA RTX 4070 Ti (12 GB), 32 GB system RAM. Historical measurements only; no new benchmark runs.
 
 ## Reported final model throughput summary
 
@@ -119,11 +119,11 @@ The CSV does not contain prompt_eval_count, eval_count, reasoning-token counts, 
 
 Small, partially repeated test sets; rates are descriptive, not generalization estimates. Routing confidence threshold: 0.65 (uncalibrated). The two GPT-OSS sweeps used different runtime conditions; they do not isolate the causal effect of Flash Attention.
 
-## 7. Missing performance measurements
+## 7. Remaining performance measurements
 
 | Metric | Status |
 |---|---|
-| Actual input/output/reasoning token counts per request | Not recorded in available CSV |
+| Complete input/output/reasoning token counts per request | Partial counts available in sections 8–10; complete raw traces not archived |
 | Time to first token | Not recorded |
 | Separate prompt evaluation and decoding durations | Not recorded |
 | End-to-end routing and model-switch overhead | Not isolated |
@@ -132,11 +132,78 @@ Small, partially repeated test sets; rates are descriptive, not generalization e
 | Peak GPU/system RAM and power consumption | Not recorded |
 | Full per-model timings for Gemma 4 12B and other models | Not available in reviewed Markdown/CSV |
 
+## 8. Financial research — token and tool-call efficiency
+
+Source: reported development benchmark; see [Progress Report 04](../docs/Progress_Report_04.md). Counts are peak per-request input/context tokens, not cumulative tokens across calls.
+
+| Metric | Web search | Structured finance API |
+|---|---:|---:|
+| Configured context (tokens) | 16,384 | 16,384 |
+| Peak input/context tokens | 16,005 | 4,092 |
+| Context headroom (tokens) | 379 | 12,292 |
+| Utilization | 97.69% | 24.98% |
+| Observed tool calls | ~10 | 2 |
+| Analysis completed | No | Yes |
+
+| Derived metric | Value |
+|---|---:|
+| Input/context tokens saved | 11,913 |
+| Peak reduction | 74.43% |
+| Additional available context (tokens) | 11,913 |
+
+Successive structured-tool prompt counts: 2,024 → 3,239 → 3,579 → 4,092 tokens. Reported tool calls: one quote retrieval and one Monte Carlo computation. No repeated retrieval loop was observed in the completed run. Financial answer narration still had reporting errors. Timing, output token count and end-to-end tokens/s were not recorded in the reviewed finance benchmark.
+
+## 9. Unused built-in tool context overhead
+
+Separate reported 16,384-context experiment, not the finance benchmark.
+
+| Metric | Built-in tools enabled | Disabled |
+|---|---:|---:|
+| Input/context tokens | 11,501 | 355 |
+| Headroom (tokens) | 4,883 | 16,029 |
+| Context utilization | 70.20% | 2.17% |
+| Prompt processing (s) | 2.44 | 0.27 |
+| Generation (tok/s) | 68.26 | 73.49 |
+
+Input tokens reduced by 11,146 (96.91%); prompt processing time reduced by 88.93%. These observations are not additive to the finance savings.
+
+## 10. Local final benchmark — per-task output counts and timings
+
+Recovered numerical rows from the local finaltest.txt and confirmed field definitions in finaltest.py (4,096-token context, temperature 0, seed 42). The raw transcript includes unrelated user-specific example content and is not published. Output count/rate use Ollama eval_count/eval_duration and may include thinking. These single runs do not supersede the separate baseline.
+
+| Model | Task | Wall (s) | Load (s) | Output tokens | Output tok/s | Stop reason |
+|---|---|---:|---:|---:|---:|---|
+| GPT-OSS 20B | Warm-up | 78.90 | 69.16 | 23 | 65.2 | stop |
+| GPT-OSS 20B | Classification | 1.69 | 0.03 | 90 | 63.3 | stop |
+| GPT-OSS 20B | Writing | 1.30 | 0.03 | 69 | 67.1 | stop |
+| GPT-OSS 20B | Code | 5.10 | 0.03 | 308 | 64.0 | stop |
+| GPT-OSS 20B | Tool call | 0.77 | 0.03 | 33 | 67.7 | stop |
+| GPT-OSS 20B | Math | 11.39 | 0.03 | 670 | 60.4 | stop |
+| Qwen3 30B-A3B | Warm-up | 92.24 | 81.11 | 32 | 42.7 | length |
+| Qwen3 30B-A3B | Classification | 6.99 | 0.03 | 21 | 49.0 | stop |
+| Qwen3 30B-A3B | Writing | 8.09 | 0.03 | 403 | 51.8 | stop |
+| Qwen3 30B-A3B | Code | 20.63 | 0.03 | 1,024 | 50.4 | length |
+| Qwen3 30B-A3B | Tool call | 3.84 | 0.03 | 166 | 48.2 | stop |
+| Qwen3 30B-A3B | Math | 25.08 | 0.03 | 1,300 | 52.6 | length |
+
+## 11. CUDA/model-switch reliability
+
+Reported 12-request test under driver 621.47, 16,384 context for generation, one loaded model and Flash Attention disabled. Raw output success counts were not independently rerun.
+
+| Model | Valid / attempted |
+|---|---:|
+| GPT-OSS 20B | 4 / 5 |
+| Qwen3.5 9B | 2 / 2 |
+| Gemma 4 12B | 2 / 2 |
+| Nomic Embed Text | 3 / 3 |
+| Total | 11 / 12 |
+
 ## Sources
 
 - [Raw baseline CSV](baseline.csv)
 - [Engineering Progress Report 01](../docs/Progress_Report_01.md)
 - [Engineering Progress Report 02](../docs/Progress_Report_02.md)
+- [Engineering Progress Report 04](../docs/Progress_Report_04.md)
 - [Original engineering PDF](../docs/HamGPT_Engineering_Report_01.pdf)
 
 A dash indicates unavailable data, not zero. This consolidated record includes the numerical performance measurements available in the reviewed CSV and Markdown reports; it is not a complete archive of unreviewed local logs or screenshots.

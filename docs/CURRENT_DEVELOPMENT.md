@@ -8,7 +8,9 @@ This is a living engineering workboard, distinct from the historical progress re
 |---|---|---|
 | Wake-on-LAN | Script prepared; remote wake not verified | Repeatable wake from supported power states |
 | SSH remote administration | Blocked by Windows servicing | Working key-only remote shell |
-| Live telemetry | Backend operational locally | Persistent history and live dashboard |
+| Live telemetry | v1 source and four tests verified; remote page loading reported working | Validate remote WebSockets, restart recovery, overhead; publish reviewed source |
+| Financial intelligence API | Deployed and benchmarked; source and five passing tests published | Repeatable latency/quality benchmarks and stricter reporting validation |
+| Context efficiency | Structured tools and unused built-in tool removal benchmarked | Repeat controlled comparisons |
 | SuperCompress | Under investigation; implementation unverified | Identify exact implementation and establish baseline |
 | Mobile access | Reported working | Reconnection and restart testing |
 | CPU embedding isolation | Reported working | Repeated mixed-workload tests |
@@ -42,7 +44,13 @@ The local telemetry backend is operational and collecting NVIDIA GPU, LibreHardw
 | Collection latency | 265 ms |
 | Ollama loaded models | 0 |
 
-This is one idle observation, not a sustained baseline. Planned extensions include live charts, persistent SQLite history, expanded hardware collectors, Ollama model residency tracking, authenticated remote viewing, startup and recovery scripts, and documentation. Add per-request inference metrics, temperature and memory alerts, collection-overhead tests, retention limits and graceful handling of unavailable sensors. Correlate model loading and switching with latency, VRAM, power and failures.
+This is one idle observation, not a sustained baseline. The local v1 package implements live charts, SQLite history, expanded collectors, Ollama residency tracking, optional timing recording, private Tailscale viewing, startup and recovery scripts, and documentation. Four packaged tests passed on December 30. The user reported remote page loading after access-policy adjustment; independent off-host WebSocket and restart verification is still pending. Source publication awaits review. Add per-request inference metrics, temperature and memory alerts, collection-overhead tests, retention limits and graceful handling of unavailable sensors. Correlate model loading and switching with latency, VRAM, power and failures.
+
+## Financial intelligence and context efficiency
+
+The separate containerized [finance API](../applications/finance/README.md) exposes timestamped equity quotes and seeded CPU Monte Carlo scenarios through two OpenAPI tools. In the reported finance benchmark the peak input/context count fell from 16,005 to 4,092 (74.43%), freeing 11,913 tokens in the same 16,384-token context and replacing approximately ten retrieval calls with one quote and one simulation call. All five local unit tests passed; live Docker revalidation was not performed during publication.
+
+A separate built-in-tool experiment reduced input/context tokens from 11,501 to 355, with prompt processing falling from 2.44 to 0.27 seconds. The finance answer still demonstrated reporting errors even with correct tool data. Add deterministic output checks, bounded tool-call policies, and controlled end-to-end latency and quality testing. See [Progress Report 04](Progress_Report_04.md).
 
 ## SuperCompress
 
@@ -64,11 +72,12 @@ Before integration, record the upstream version and license, supported models an
 ## Near-term engineering priorities
 
 1. Stabilize remote administration and validate wake-to-ready behavior.
-2. Finish telemetry history and dashboard, then instrument inference requests.
-3. Capture reproducible per-model baselines before enabling SuperCompress or other optimizations.
-4. Validate CPU embedding isolation and residency-aware routing under mixed workloads.
-5. Build the private knowledge ingestion pipeline and first specialist agent.
+2. Validate telemetry history/dashboard, publish reviewed source, then integrate per-request inference instrumentation.
+3. Benchmark finance end-to-end and validate final numerical reporting.
+4. Capture reproducible per-model baselines before enabling SuperCompress or other optimizations.
+5. Validate CPU embedding isolation and residency-aware routing under mixed workloads.
+6. Build the private knowledge ingestion pipeline and first specialist agent.
 
 ## Evidence and publication boundaries
 
-The telemetry snapshot and deployment statuses are reported local observations. No live tests were rerun for this document. Proposed features are not claims of implementation. Raw scripts, credentials, device identifiers, private network details and personal records are intentionally excluded. See [performance metrics](../benchmarks/PERFORMANCE.md), [Progress Report 01](Progress_Report_01.md) and [Progress Report 02](Progress_Report_02.md).
+The telemetry snapshot and deployment statuses are reported local observations. Finance and telemetry unit tests were rerun; no live deployment or inference tests were rerun for this document. Proposed features are not claims of implementation. Non-finance local scripts, credentials, device identifiers, private network details and personal records are intentionally excluded. See [performance metrics](../benchmarks/PERFORMANCE.md), [Progress Report 01](Progress_Report_01.md) and [Progress Report 02](Progress_Report_02.md).
