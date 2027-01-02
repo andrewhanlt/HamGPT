@@ -1,10 +1,10 @@
 # HamGPT
 
-Local model routing on a single 12 GB RTX 4070 Ti. Built by Andrew Han.
+Personal AI infrastructure running on a single 12 GB RTX 4070 Ti: local model routing, specialized agents, private persistent knowledge, deterministic tools, live telemetry and cloud-client delegation through MCP. Built by Andrew Han.
 
 How much time does a specialist model have to save to justify switching to it? In one paired GPT-OSS 20B test, the same request took **23.62 seconds cold and 4.92 seconds warm**. Ollama reported 18.47 seconds less loading time on the second request. That accounts for 98.8% of the wall-time difference even though generation slowed slightly.
 
-[Latest progress report](docs/Progress_Report_04.md) · [Performance metrics](benchmarks/PERFORMANCE.md) · [Current development](docs/CURRENT_DEVELOPMENT.md) · [Raw measurements](benchmarks/baseline.csv) · [Windows setup](SETUP.md) · [Recovery guide](docs/Operations.md)
+[Latest progress report](docs/Progress_Report_05.md) · [Performance metrics](benchmarks/PERFORMANCE.md) · [Current development](docs/CURRENT_DEVELOPMENT.md) · [Raw measurements](benchmarks/baseline.csv) · [Windows setup](SETUP.md) · [Recovery guide](docs/Operations.md) · [Security and publication](docs/SECURITY_AND_PRIVACY.md)
 
 ## Architecture
 
@@ -20,11 +20,19 @@ flowchart TD
     E --> DB[(PostgreSQL + pgvector)]
     E --> S[SearXNG]
     E --> A[ntfy]
+    Cloud[Authorized MCP client] --> MCP[Stdio MCP bridge]
+    MCP --> O
+    UI --> F[Finance API]
+    UI --> K[Role-scoped knowledge API]
+    K --> V[(Private Markdown/PDF vault)]
+    K --> CPU[CPU Ollama embeddings]
+    Pub[Public GitHub documents] --> Sync[One-way import]
+    Sync --> V
 ~~~
 
 The Windows installer provisions six containers and configures host inference. The API exposes 14 authenticated workflows covering chat, document processing, image analysis, memory, search and service checks. [Service inventory](docs/Architecture.md)
 
-Three paths are worth distinguishing.
+The original routing and automation paths are still distinct. New modules are optional and independently configured.
 
 - **Chat experiment** — Open WebUI used Qwen3.5 9B to classify requests, GPT-OSS 20B for technical work and Gemma 4 12B for writing and vision. The installer starts with GPT-OSS as the default. The dashboard's router settings are not bundled.
 - **Text demo** — [router.py](router.py) recreates the reported policy as a standalone client. The classifier estimates confidence. Below 0.65, or with an invalid classification, Qwen answers directly. Transport failures surface to the caller. General requests use Qwen. The threshold is uncalibrated.
@@ -34,7 +42,17 @@ Three paths are worth distinguishing.
 
 The [containerized financial intelligence API](applications/finance/README.md) integrates structured timestamped market-data retrieval and deterministic CPU Monte Carlo risk modeling with local LLM tool calling. In a reported financial research comparison, peak input/context consumption fell from **16,005 to 4,092 tokens (74.4%)**, recovering **11,913 tokens** in the same 16,384-token context. The completed structured-tool run used a single quote call and a single simulation call with no observed retrieval loop.
 
-A separate experiment removing unused built-in tools reduced input/context consumption from 11,501 to 355 tokens (96.9%). These are workload-specific observations, not general speedup guarantees. See the [latest report](docs/Progress_Report_04.md) for methodology, limitations and test results.
+A separate experiment removing unused built-in tools reduced input/context consumption from 11,501 to 355 tokens (96.9%). These are workload-specific observations, not general speedup guarantees. See the [Progress Report 04](docs/Progress_Report_04.md) for methodology, limitations and test results.
+
+**Version 1.1.1** adds automatic historical-volatility analysis, 21/63/252-session estimates, 100,000 seeded Monte Carlo draws, one-session lag handling and portfolio-level risk outputs. The published API preserves the old quote and manual simulation tools; 12 offline tests pass. Live deployment of the public package has not been rerun.
+
+## Cloud-to-local MCP delegation
+
+The [local MCP bridge](applications/local-mcp/README.md) exposes a model inventory and local inference with model allowlisting, task-dependent token budgets, reasoning controls, timeout, and explicit empty/truncated response handling. An authorized client can delegate classification, extraction or drafting to local models, retaining final validation and higher-level decisions. Reported Qwen3.5 9B and Gemma 4 12B trials achieved 76.86 and 56.57 output tok/s respectively on different workloads. This does not establish a fixed routing speedup or cloud token saving.
+
+## HamOS persistent knowledge
+
+The [knowledge API](applications/knowledge/README.md) connects specialist models to a private Obsidian-compatible Markdown/PDF vault: role-scoped bearer access, hybrid search using CPU embeddings, bounded reads, candidate academic deadlines, controlled note creation and append history. The General role reads all indexed domains and has no write endpoints. The [one-way repository sync](integrations/SyncHamGPT.md) imports public documentation into the Engineering domain while preserving local edits. The original sync observed 18 eligible files. Actual notes, credentials, local connector settings, index databases and histories are intentionally excluded.
 
 ## Live telemetry and private remote access
 
@@ -76,6 +94,9 @@ Run [Benchmark.ps1](scripts/Benchmark.ps1) after setup when the models are idle.
 
 ## What failed and what to test next
 
+- Initial MCP reasoning calls could return empty responses at their generation cap. The bridge now exposes status and reasoning controls; evaluate quality and client-to-model overhead under repeated tasks.
+- Knowledge API long tool calls with GPT-OSS failed in reported testing where Qwen3.5 completed a note. Retrieval worked, but reliable final citations and end-to-end authorization tests need more work.
+
 - Qwen3.5 matched ten labels across five requests. Several intents repeat. Test on unseen mixed requests and score the final answer as well as the label.
 - GPT-OSS experienced CUDA initialization failures, including a failed first attempt followed by a successful retry. Disabling Flash Attention did not establish a root cause.
 - Compare alternating writing and code requests with a fixed model at 4,096 and 16,384 context. Record time to first token, model residency and first-attempt failures.
@@ -87,8 +108,9 @@ Run [Benchmark.ps1](scripts/Benchmark.ps1) after setup when the models are idle.
 python -m pip install -r requirements-dev.txt
 python tests/check.py
 python -m unittest test_router
+# Optional modules: see their READMEs for individual dependencies and tests.
 ~~~
 
 The Windows suite uses temporary files, a loopback HTTP server and mocked upstream calls. It checks authorization, workflow definitions, routing, search, failure handling and staged recovery. The separate policy suite covers dispatch and fallback. GitHub Actions runs both suites. Live checks are listed in [the deployment checklist](docs/Results.md).
 
-Keep private/, backups/, logs/ and local environment files outside version control. The repository contains a blank credential template and a single hardware benchmark CSV.
+Keep credentials, private notes, local API/MCP configuration, runtime state, backups and logs outside version control. See [security and publication boundaries](docs/SECURITY_AND_PRIVACY.md).

@@ -1,6 +1,6 @@
 # HamGPT — Performance Metrics
 
-Measurement period: December 28–30, 2026. Hardware: NVIDIA RTX 4070 Ti (12 GB), 32 GB system RAM. Historical measurements only; no new benchmark runs.
+Measurement period: December 28, 2026–January 1, 2027 (Central Time). Hardware: NVIDIA RTX 4070 Ti (12 GB), 32 GB system RAM. Reported benchmark observations and offline validation counts; no new live inference runs during publication.
 
 ## Reported final model throughput summary
 
@@ -198,12 +198,39 @@ Reported 12-request test under driver 621.47, 16,384 context for generation, one
 | Nomic Embed Text | 3 / 3 |
 | Total | 11 / 12 |
 
+## 12. Local MCP delegation — reported single trials
+
+| Model | Task | Model-reported duration (s) | Input tokens | Output tokens | Decode tok/s |
+|---|---|---:|---:|---:|---:|
+| Qwen3.5 9B | Fourier explanation | 2.70 | — | 183 | 76.86 |
+| Qwen3.5 9B | Classification | 12.77 | 952 | 257 | 76.49 |
+| Gemma 4 12B | Draft generation | 52.75 | 2,298 | 309 | 56.57 |
+
+Output tokens and decode tok/s use the reported Ollama counters; duration is not pure decode time or end-to-end client wall latency. Input token counts reflect model-specific tokenization. Raw traces were not republished; trials used different tasks, and no cloud usage or controlled speedup was measured. Initial reasoning-mode calls ended at the length cap with empty output; later trials reported nonempty successful results.
+
+## 13. New subsystem counts and offline verification
+
+| Metric | Value |
+|---|---:|
+| Finance automatic volatility windows (sessions) | 21 / 63 / 252 |
+| Finance Monte Carlo draws per assumed drift | 100,000 |
+| Finance OpenAPI operations | 3 |
+| Finance v1.1.1 unit tests passed | 12 / 12 |
+| Knowledge API role-specific operations (Academic / Engineering / Finance / General) | 9 / 8 / 8 / 5 |
+| Knowledge synthetic integration suite | Pass |
+| CPU embedding vector dimension | 768 |
+| CPU embedding model reported VRAM | 0 |
+| Public files imported in original sync | 18 |
+| MCP mocked tests passed | 6 / 6 |
+| Sync mocked regression tests passed | 1 / 1 |
+
 ## Sources
 
 - [Raw baseline CSV](baseline.csv)
 - [Engineering Progress Report 01](../docs/Progress_Report_01.md)
 - [Engineering Progress Report 02](../docs/Progress_Report_02.md)
 - [Engineering Progress Report 04](../docs/Progress_Report_04.md)
+- [Engineering Progress Report 05](../docs/Progress_Report_05.md)
 - [Original engineering PDF](../docs/HamGPT_Engineering_Report_01.pdf)
 
 A dash indicates unavailable data, not zero. This consolidated record includes the numerical performance measurements available in the reviewed CSV and Markdown reports; it is not a complete archive of unreviewed local logs or screenshots.

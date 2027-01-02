@@ -1,38 +1,23 @@
-# HamGPT Finance — local OpenAPI tools
+# HamGPT Finance 1.1.1 | Automatic volatility
 
-Run this alongside an existing local Open WebUI deployment. From this directory, identify the running WebUI container with `docker ps --format '{{.Names}}'`, then run in PowerShell (replace the example name with your own):
+Upgrade the existing default HamGPT Finance 1.0 or 1.1 deployment on Windows. Extract into a new folder. Open PowerShell in the folder and run the startup script with your local Open WebUI container name (find it using `docker ps`). It reuses the same Compose project, network and service name and replaces the running finance container. Keep the original directory for rollback. Do not run both versions at once. The first build needs internet access. If the web container was recreated, rerunning reconnects it.
 
-```powershell
-powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Start-Finance.ps1 -WebContainer YOUR_WEBUI_CONTAINER
-```
+    powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\Start-Finance.ps1 -WebContainer YOUR_WEBUI_CONTAINER
 
-If Windows marks the downloaded script as blocked, read the script before using Unblock-File on that file alone. Docker Desktop must be running with Linux containers and Compose v2. The first run downloads Python dependencies. The script builds a separate project, connects the explicitly selected running WebUI container to its bridge network and checks both tools from the web container. It requests LMT from Yahoo Finance once during the check. It does not edit the original Compose project. If the web container is recreated, run the script again to reconnect it.
+Look for Automatic analysis OK. If Windows blocks the downloaded script, review Start-Finance.ps1 before unblocking that file alone. If the provider check warns, wait until Yahoo has published the last completed session and retry. Run the following in this folder to repeat checks without rebuilding.
 
-## Connect Open WebUI
+    Get-Content -Raw .\check.py | docker exec -i YOUR_WEBUI_CONTAINER python -
 
-Use the admin section of Settings, Integrations, add an OpenAPI tool server. Use the server-side connection, URL http://hamgpt-finance:8788, Auth None and default openapi.json. Restrict access to approved users. Only attach the service to a trusted Docker network; it has no application-level authentication. Save. In a new HamGPT Finance chat open +, Tools and enable the server. Keep Native function calling. For the first test turn off Web Search and Code Interpreter in that chat. The service runs the simulation on CPU.
+## Open WebUI
+Edit the existing admin OpenAPI connector at http://hamgpt-finance:8788. Leave Auth None and openapi.json unchanged. Verify and save to refresh the schema. Keep access private. This service has no authentication inside the trusted finance network. Never publish it publicly. Under Workspace > Models > HamGPT Finance, keep the tool enabled and Native calling. Append FinancePrompt.txt to the system prompt, removing conflicting instructions to always call the old simulation tool. Start a new chat. For the first test leave Web Search and Code Interpreter off.
 
-Suggested first message:
+> Run a one-year Monte Carlo for $1,000 of GOOGL. Explain the median outcome and what the worst 5% mean.
 
-> Call get_stock_quote for LMT once. Show regular, after-hours and overnight prices with each timestamp. Label missing prices unavailable. Then call run_monte_carlo with regular.usd as price_usd, investment_usd 10000 and volatility_pct 25. Show all three rows. If the quote fails, use 627.32 only as an explicitly labeled historical test input. Do not search the web.
+Check for analyze_stock_risk. A search to discover the tool is normal. If missing, refresh the page and reselect the connector. The old tools get_stock_quote and run_monte_carlo remain available. The manual simulation endpoint retains its old 25% default for compatibility. Use /auto for measured volatility.
 
-Look for both tool events. For the historical input the 8% scenario should return mean 679.02, median 657.18, loss probability 42.486%, VaR 3063.84 and CVaR 3721.06. Live prices change the mean and median. Use decimal USD prices without dollar signs.
+## Calculation
+GET /auto?symbol=GOOGL&investment_usd=1000 uses 253 consecutive completed US sessions from the XNYS calendar. At market close the newest Yahoo row can lag. If only the latest adjusted close is missing, use the preceding complete window and label the lag. Use the latest daily close or a regular quote timestamped within five minutes after the scheduled close, otherwise report the prior close and its date. Interior gaps, invalid history or annual estimate outside (0,200]% stops the simulation. Yahoo data via yfinance may be delayed or revised. Intended for personal use. The symbol goes to Yahoo. No holdings or investment amounts go to the provider. History is cached by UTC minute.
 
-## Scope and data
+The estimator is 100 times the sample standard deviation of daily adjusted-close log returns times sqrt(252), using the last 252 returns. Also reports 21 and 63 as comparisons. Historical volatility is a proxy, not an options-implied forecast. Starting price uses the unadjusted last completed close. 100,000 standard normal draws (NumPy seed 42) are reused across one-year scenarios. Terminal price = close times exp(drift - sigma squared / 2 + sigma times Z). Drifts 0%, 8% and 15% are assumptions. No dividend income, fees, jumps, taxes or variable volatility. VaR is the 95th percentile of dollar losses and CVaR averages losses at or above it. No orders are placed.
 
-- The two GET operations cannot submit trades or run model-generated code. No Windows port is published. Access is unauthenticated inside the Docker network. Keep it limited to trusted containers. Do not expose it on the internet.
-- get_stock_quote sends the ticker to Yahoo Finance via yfinance. For personal research only. No API key. Data can be stale or missing, throttled or revised. Timed requests fail after 16 seconds and the server caches by UTC minute. Each market session uses only its own timestamped pair. A timestamped price may belong to an earlier session. Regular price is not necessarily an official close. Only USD securities on New York exchange time are supported. Valuation fields can use different reporting periods. Read the provider timestamp, not retrieval time. No market data is guaranteed.
-- run_monte_carlo uses NumPy default_rng(42) for 100,000 common standard normal draws, one year and price multiplier exp(drift - volatility^2/2 + volatility * Z). Volatility is supplied in percentage points. Dollar VaR is the 95th percentile of losses and CVaR is the mean at or above that threshold. These are conditional scenarios. No price prediction, dividends, borrowing, fees, taxes, chart or trading functionality. Research geopolitical developments, quarterly reports and order backlog separately from primary sources.
-- Data source https://finance.yahoo.com/ and library https://ranaroussi.github.io/yfinance/
-- Open WebUI instructions https://docs.openwebui.com/features/tools/openapi-servers/
-
-## Stop or remove
-
-From this directory, pause with docker compose stop and resume with docker compose start. For permanent removal first remove the server in Open WebUI, then run:
-
-```powershell
-docker network disconnect hamgpt-finance-net YOUR_WEBUI_CONTAINER
-docker compose -p hamgpt-finance down
-```
-
-The service creates no data volume. If needed, inspect startup with docker compose -p hamgpt-finance logs --tail 40. A provider warning alone means the simulation can still run on user-supplied prices.
+Rollback by rerunning the original Start-Finance.ps1 from the original finance directory using that release's documented parameters, removing the added prompt and refreshing the integration. Only the finance service changes.

@@ -11,5 +11,23 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install -r requirements-dev.txt
+      - run: python tests/check_publication.py
       - run: python tests/check.py
       - run: python -m unittest test_router
+
+  optional-modules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install "numpy>=1.26,<3" "fastapi>=0.115,<1" "pypdf>=6.10,<8" tzdata -r applications/local-mcp/requirements.txt
+      - run: python tests.py
+        working-directory: applications/finance
+      - run: python test.py
+        working-directory: applications/knowledge
+      - run: python -m unittest test_server
+        working-directory: applications/local-mcp
+      - run: python test_sync_hamgpt.py
+        working-directory: integrations

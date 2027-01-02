@@ -25,6 +25,19 @@ Release observations are not installed versions. WinGet resolves available Windo
 
 The telemetry collector samples NVIDIA, LibreHardwareMonitor, psutil and Ollama in a shared loop, refreshing slower probes separately. A browser receives read-only snapshots through HTTP and WebSocket. The monitor exposes runtime metadata to authorized viewers, so use only trusted local/tailnet clients. The CPU-only Ollama process separates embedding requests from the GPU chat service on 11434 and verifies zero model VRAM. It is not exposed publicly. Both optional packages have independent installation guides and tests; neither changes the original stack automatically.
 
+## Optional specialist knowledge and inference services
+
+| Subsystem | Implementation | Trust boundary |
+|---|---|---|
+| Financial intelligence | [Finance 1.1.1](../applications/finance/README.md) | Read-only public quote/history provider; private Docker network only; no host port or account access |
+| HamOS knowledge | [Knowledge API 1.0](../applications/knowledge/README.md) | Role-specific bearer credentials, private Docker network; Markdown/PDF vault and separate SQLite state |
+| Local inference delegation | [Stdio MCP bridge](../applications/local-mcp/README.md) | Authorized MCP client to local stdio process, then loopback Ollama; model allowlist, no direct vault access |
+| Public documentation import | [One-way sync](../integrations/SyncHamGPT.md) | Public GitHub main to private Engineering vault; no vault upload |
+
+These are independently deployed optional services, not part of the original six-container installer. The knowledge API uses the CPU-only Nomic embedding endpoint and falls back to keyword matching on embedding failure. Academic, Engineering and Finance have separate read/write scopes; General has cross-domain read access and no write tools. The client must enable only the appropriate role. Prompt-level restrictions supplement, but do not replace, API authorization. The published MCP bridge provides inference only; it does not directly access the knowledge vault. Automatic delegation decisions are made by the client.
+
+See [Progress Report 05](Progress_Report_05.md) for observations and validation limits, and [security and privacy](SECURITY_AND_PRIVACY.md) for deployment boundaries.
+
 ## Interface
 
 POST /v1/{task} with Authorization header Bearer followed by a space and PHONE, Content-Type application/json and a JSON object. The adapter checks credentials, allows 20 calls/minute total and forwards to n8n /webhook/local-{task}. n8n authenticates with a different secret, then calls /engine/{task} with the corresponding header credential. All model calls in this adapter are serialized. WebUI uses Ollama's own single-request controls. Internal search adapter accepts six searches/minute across clients.

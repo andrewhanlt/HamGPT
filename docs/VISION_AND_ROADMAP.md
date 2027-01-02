@@ -8,7 +8,7 @@ Frontier services such as ChatGPT and Claude remain useful for difficult reasoni
 
 ## Starting point and scope
 
-The initial release documents Ollama inference on a 12 GB GPU, model routing, Open WebUI, PostgreSQL/pgvector, Nomic embeddings, n8n, search and notifications. Progress Report 02 describes local CPU embedding isolation and remote administration work, with deployment limitations. These are foundations, not proof that the proposed capabilities below already exist.
+The initial release documents Ollama inference on a 12 GB GPU, model routing, Open WebUI, PostgreSQL/pgvector, Nomic embeddings, n8n, search and notifications. Progress Report 02 describes local CPU embedding isolation and remote administration work, with deployment limitations. These are foundations, not proof that the proposed capabilities below already exist. By January 1, 2027 a role-scoped Obsidian-compatible knowledge prototype, one-way documentation import, and stdio MCP delegation to local models were operational in reported tests. See [Progress Report 05](Progress_Report_05.md). The roadmap below remains a target architecture; direct vault access through MCP and fully autonomous orchestration remain future work.
 
 ## Target architecture
 

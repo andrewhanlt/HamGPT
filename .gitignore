@@ -17,3 +17,20 @@ __pycache__/
 .venv/
 *.zip
 *.pyc
+
+# Private agent and connector state
+keys.json
+credentials.json
+secrets.json
+*.secret
+*.token
+*.sqlite*
+*.jsonl
+*.pfx
+*.p12
+*.kdbx
+.obsidian/
+Vault/
+.codex/
+.mcp.json
+mcp.json

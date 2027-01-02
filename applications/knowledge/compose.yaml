@@ -1,0 +1,23 @@
+services:
+  knowledge:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    volumes:
+      - "${HAMVAULT}/Academic:/vault/Academic"
+      - "${HAMVAULT}/Engineering:/vault/Engineering"
+      - "${HAMVAULT}/Finance:/vault/Finance"
+      - "./keys.json:/keys.json:ro"
+      - "memory:/state"
+    networks:
+      webnet:
+        aliases: [hamos-knowledge]
+networks:
+  webnet:
+    external: true
+    name: "${WEBNET}"
+volumes:
+  memory:
